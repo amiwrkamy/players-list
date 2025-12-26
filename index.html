@@ -1,100 +1,362 @@
 <!DOCTYPE html>
-<html lang="fa">
+<html lang="fa" dir="rtl">
 <head>
-  <meta charset="UTF-8">
-  <title>Players List</title>
-  <style>
-    body {
-      font-family: sans-serif;
-      background: #0f172a;
-      color: #fff;
-      display: flex;
-      justify-content: center;
-      padding-top: 40px;
-    }
-    .box {
-      width: 100%;
-      max-width: 400px;
-      background: #020617;
-      padding: 20px;
-      border-radius: 12px;
-    }
-    input, button {
-      width: 100%;
-      padding: 10px;
-      margin-top: 10px;
-      border-radius: 8px;
-      border: none;
-      font-size: 16px;
-    }
-    button {
-      background: #2563eb;
-      color: #fff;
-      cursor: pointer;
-    }
-    ul {
-      list-style: none;
-      padding: 0;
-      margin-top: 15px;
-    }
-    li {
-      background: #1e293b;
-      padding: 8px;
-      border-radius: 6px;
-      margin-top: 6px;
-      display: flex;
-      justify-content: space-between;
-    }
-    .del {
-      background: #dc2626;
-      border: none;
-      color: #fff;
-      border-radius: 6px;
-      padding: 2px 8px;
-      cursor: pointer;
-    }
-  </style>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Random Team — تیم‌کشی شانسی</title>
+
+<!-- Supabase JS CDN -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+
+<style>
+  :root{
+    --bg: #05060a;
+    --card: linear-gradient(135deg,#071233, #0b1630);
+    --accent1: #ffd54a; /* طلایی */
+    --accent2: #ff6b6b; /* قرمز */
+    --accent3: #45aaf2; /* آبی */
+    --accent4: #7c4dff; /* بنفش */
+    --btn: linear-gradient(135deg,#00c6ff,#0072ff);
+    --green: #31d07a;
+  }
+  html,body{height:100%;margin:0;font-family: Vazirmatn, "Helvetica Neue", Arial; background: radial-gradient(ellipse at 10% 10%, rgba(20,28,48,0.6), transparent), var(--bg); color:#eef2ff; -webkit-font-smoothing:antialiased;}
+  .wrap{max-width:920px;margin:18px auto;padding:14px}
+  header{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px}
+  h1{margin:0;font-size:20px;color:var(--accent3);letter-spacing:0.5px}
+  .small{font-size:12px;color: #a8b3c7}
+  /* admin controls small */
+  .admin-controls{display:flex; gap:8px; align-items:center}
+  .admin-controls button{font-size:12px;padding:6px 8px;border-radius:8px;border:none}
+  .admin-reset{background: linear-gradient(90deg,#ffd54a,#ffb400); color:#111}
+  .admin-shuffle{background: linear-gradient(90deg,#fff176,#ffab40); color:#111}
+
+  /* main card */
+  .card{
+    background: var(--card);
+    border-radius:14px;
+    padding:18px;
+    box-shadow: 0 6px 30px rgba(0,0,0,0.6);
+    margin-bottom:14px;
+  }
+
+  /* entry area */
+  .entry{display:flex; gap:10px; flex-wrap:wrap; align-items:center}
+  input[type="text"]{flex:1; padding:12px;border-radius:10px;border:none;background:rgba(255,255,255,0.04); color:#fff; font-size:16px}
+  .role-btns{display:flex; gap:8px}
+  .role-btn{padding:10px 14px;border-radius:10px;border:none;font-weight:700; color:#fff; cursor:pointer}
+  .role-player{background:linear-gradient(90deg,var(--accent3),#2aa2f9)}
+  .role-gk{background:linear-gradient(90deg,var(--accent2),#ff6b6b)}
+  .submit-btn{padding:12px 18px;border-radius:12px;border:none;background:var(--btn); color:#fff; font-weight:800; cursor:pointer; box-shadow: 0 8px 24px rgba(0,114,255,0.15)}
+
+  /* lists */
+  .lists{display:flex; gap:12px; margin-top:16px; flex-wrap:wrap}
+  .col{flex:1; min-width:220px}
+  .col h3{margin-top:0}
+  .player-item{background:rgba(255,255,255,0.03); padding:8px 10px; border-radius:10px; margin-bottom:8px; font-weight:600; display:flex; justify-content:space-between; align-items:center}
+  .player-role{font-size:12px; opacity:0.85; padding:4px 8px; border-radius:8px}
+
+  /* team styles */
+  .team-a{border-left:4px solid #ffb74d}
+  .team-b{border-left:4px solid #90caf9}
+
+  /* counters */
+  .counter{font-size:13px; color:#cbd5e1}
+
+  /* responsive */
+  @media (max-width:640px){
+    h1{font-size:18px}
+    .entry{flex-direction:column; align-items:stretch}
+    .role-btns{width:100%; justify-content:space-between}
+  }
+</style>
 </head>
 <body>
+  <div class="wrap">
 
-<div class="box">
-  <h2>لیست بازیکن‌ها</h2>
-  <input id="nameInput" placeholder="اسم رو وارد کن">
-  <button onclick="addName()">اضافه کن</button>
-  <ul id="list"></ul>
-</div>
+    <header>
+      <div>
+        <h1>Random Team</h1>
+        <div class="small">تیم‌کشی شانسی — دو تیم</div>
+      </div>
+
+      <div class="admin-controls">
+        <button id="adminShuffleBtn" class="admin-shuffle" title="Shuffle (admin)">🔀 قاطی دوباره</button>
+        <button id="adminResetBtn" class="admin-reset" title="Reset (admin)">🗑 پاک‌سازی</button>
+      </div>
+    </header>
+
+    <!-- entry -->
+    <div class="card">
+      <div class="entry">
+        <input id="name" maxlength="10" placeholder="نام (فارسی یا انگلیسی) — حداکثر ۱۰ حرف" autocomplete="off" />
+        <div class="role-btns">
+          <button id="btnPlayer" class="role-btn role-player" data-role="player">بازیکن</button>
+          <button id="btnGk" class="role-btn role-gk" data-role="gk">دروازه‌بان</button>
+        </div>
+        <button id="submit" class="submit-btn">ثبت و پیوستن</button>
+      </div>
+      <div style="margin-top:10px" class="small">هر دستگاه فقط یک بار می‌تواند ثبت کند. (اگر خواستی بعداً ادمین همه را ریست می‌کند)</div>
+    </div>
+
+    <!-- lists -->
+    <div class="lists">
+      <div class="col card team-a">
+        <h3>🔴 تیم A <span id="countA" class="counter"></span></h3>
+        <div id="teamAList"></div>
+      </div>
+
+      <div class="col card team-b">
+        <h3>🔵 تیم B <span id="countB" class="counter"></span></h3>
+        <div id="teamBList"></div>
+      </div>
+
+      <div class="col card">
+        <h3>📋 همه ثبت‌شده‌ها</h3>
+        <div id="allList"></div>
+      </div>
+    </div>
+
+    <div style="text-align:center; margin-top:14px; color:#9fb0d3; font-size:13px">قواعد: هر تیم حداکثر ۱ دروازه‌بان و ۵ بازیکن اصلی (بالاتر اضافه‌ها تعویضی می‌شوند).</div>
+  </div>
 
 <script>
-  const list = document.getElementById("list");
-  let names = JSON.parse(localStorage.getItem("names")) || [];
+/* ====== CONFIG: مقدارهای پروژه Supabase را اینجا قرار بده ====== */
+const SUPABASE_URL = "https://YOUR-PROJECT.supabase.co";        // ← جایگزین کن
+const SUPABASE_ANON_KEY = "PUBLIC_ANON_KEY_HERE";               // ← جایگزین کن
+/* ============================================================ */
 
-  function render() {
-    list.innerHTML = "";
-    names.forEach((name, i) => {
-      list.innerHTML += `
-        <li>
-          ${name}
-          <button class="del" onclick="removeName(${i})">×</button>
-        </li>`;
-    });
-    localStorage.setItem("names", JSON.stringify(names));
+const supabase = supabaseJs.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+/* admin password (بر طبق خواست شما) */
+const ADMIN_PASS = "admin12345";
+
+/* UI Refs */
+const nameInput = document.getElementById("name");
+const btnPlayer = document.getElementById("btnPlayer");
+const btnGk = document.getElementById("btnGk");
+const submitBtn = document.getElementById("submit");
+const teamAList = document.getElementById("teamAList");
+const teamBList = document.getElementById("teamBList");
+const allList = document.getElementById("allList");
+const countA = document.getElementById("countA");
+const countB = document.getElementById("countB");
+const adminResetBtn = document.getElementById("adminResetBtn");
+const adminShuffleBtn = document.getElementById("adminShuffleBtn");
+
+let selectedRole = "player";
+
+/* انتخاب نقش */
+btnPlayer.addEventListener("click", ()=> { selectedRole = "player"; highlightRole(); });
+btnGk.addEventListener("click", ()=> { selectedRole = "gk"; highlightRole(); });
+function highlightRole(){
+  btnPlayer.style.opacity = selectedRole==="player"?1:0.6;
+  btnGk.style.opacity = selectedRole==="gk"?1:0.6;
+}
+highlightRole();
+
+/* client id برای جلوگیری از ثبت چندباره در یک دستگاه */
+function getClientId(){
+  let id = localStorage.getItem("rt_client_id");
+  if(!id){
+    id = cryptoRandomId();
+    localStorage.setItem("rt_client_id", id);
+  }
+  return id;
+}
+function cryptoRandomId(){ return ([1e7]+-1e3+-4e3+-8e3+-1e11).replace(/[018]/g,c=> (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c/4).toString(16)); }
+
+/* ثبت کاربر */
+submitBtn.addEventListener("click", async ()=>{
+  const name = nameInput.value.trim();
+  if(!name){ alert("نام را وارد کنید."); return; }
+  if(name.length>10){ alert("نام باید حداکثر ۱۰ حرف باشد."); return; }
+  const client_id = getClientId();
+
+  // بررسی اینکه این client_id قبلاً ثبت نشده باشه
+  const { data: exists } = await supabase
+    .from("players")
+    .select("id")
+    .eq("client_id", client_id)
+    .limit(1);
+
+  if(exists && exists.length>0){
+    alert("شما قبلاً ثبت شده‌اید. فقط یک بار حق ثبت دارید.");
+    return;
   }
 
-  function addName() {
-    const input = document.getElementById("nameInput");
-    if (input.value.trim() === "") return;
-    names.push(input.value.trim());
-    input.value = "";
-    render();
+  // دریافت همه بازیکنان فعلی
+  const { data: allPlayers } = await supabase.from("players").select("*");
+  if(!allPlayers) return alert("خطا در دریافت اطلاعات.");
+
+  // تعیین تیم و وضعیت به‌صورت شانسی با رعایت قوانین
+  const assignment = computeAssignment(allPlayers, { name, role: selectedRole });
+
+  // درج رکورد
+  const { error } = await supabase.from("players").insert({
+    name:name,
+    role:selectedRole,
+    team: assignment.team,
+    status: assignment.status,
+    client_id: client_id
+  });
+
+  if(error){ console.error(error); alert("خطا در ثبت، دوباره تلاش کنید."); return; }
+
+  nameInput.value = "";
+  // موفق
+});
+
+/* محاسبه تخصیص شانسی با رعایت قواعد */
+function computeAssignment(currentPlayers, newPlayer){
+  // copy and compute counts
+  const clone = currentPlayers.slice();
+  // map teams
+  const state = {
+    A: { mains:[], subs:[], hasGK:false },
+    B: { mains:[], subs:[], hasGK:false }
+  };
+  clone.forEach(p=>{
+    const s = p.status || "main";
+    const t = p.team || null;
+    if(!t) return;
+    if(s==="main"){
+      state[t].mains.push(p);
+    } else {
+      state[t].subs.push(p);
+    }
+    if(p.role==="gk") state[t].hasGK = true;
+  });
+
+  // helper
+  function mainCount(t){ return state[t].mains.length; }
+  function canAddMain(t){ return mainCount(t) < 5; } // max mains including GK = 5
+  // allocate newPlayer
+  let teamChoice = Math.random() < 0.5 ? "A" : "B";
+
+  if(newPlayer.role === "gk"){
+    // prefer team without GK
+    if(!state[teamChoice].hasGK){ /* ok */ }
+    else if(!state[teamChoice==="A"?"B":"A"].hasGK) teamChoice = teamChoice==="A"?"B":"A";
+    else {
+      // both have GK -> will become sub in team with fewer mains
+      const other = (mainCount("A")<=mainCount("B"))? "A":"B";
+      const status = canAddMain(other) ? "main" : "sub";
+      return { team: other, status };
+    }
+    // now teamChoice has no GK (or we chose one). add as main if space else sub
+    const status = canAddMain(teamChoice) ? "main" : "sub";
+    return { team: teamChoice, status };
+  } else {
+    // normal player: try to balance mains
+    // if both have room, put into team with fewer mains (or random if equal)
+    if(canAddMain("A") || canAddMain("B")){
+      if(canAddMain("A") && canAddMain("B")){
+        teamChoice = (mainCount("A") <= mainCount("B")) ? "A" : "B";
+      } else {
+        teamChoice = canAddMain("A")? "A":"B";
+      }
+      return { team: teamChoice, status: "main" };
+    } else {
+      // no mains space -> become sub on team with fewer subs
+      const subsA = state["A"].subs.length;
+      const subsB = state["B"].subs.length;
+      const team = subsA <= subsB ? "A" : "B";
+      return { team, status: "sub" };
+    }
+  }
+}
+
+/* نمایش زنده */
+async function renderAll(){
+  const { data } = await supabase.from("players").select("*").order("created_at",{ascending:true});
+  if(!data) return;
+  // clear
+  teamAList.innerHTML = ""; teamBList.innerHTML = ""; allList.innerHTML = "";
+  let aCount = 0, bCount = 0;
+  data.forEach(p=>{
+    const label = document.createElement("div");
+    label.className = "player-item";
+    label.innerHTML = `<span style="direction:rtl">${escapeHtml(p.name)}</span>
+      <span class="player-role">${p.role==="gk"?"⚽ دروازه‌بان": "👟 بازیکن"} ${p.status==="sub"?"(تعویضی)":""}</span>`;
+    allList.appendChild(label);
+
+    const mini = document.createElement("div"); mini.className = "player-item";
+    mini.style.fontSize="15px";
+    mini.innerHTML = `<span style="direction:rtl">${escapeHtml(p.name)}</span><span style="font-size:12px;color:#cbd5e1">${p.role==="gk"?"GK":""}${p.status==="sub"?" • تعویضی":""}</span>`;
+
+    if(p.team==="A"){
+      teamAList.appendChild(mini);
+      if(p.status==="main") aCount++;
+    } else if(p.team==="B"){
+      teamBList.appendChild(mini);
+      if(p.status==="main") bCount++;
+    }
+  });
+  countA.textContent = `(${aCount} بازیکن اصلی)`;
+  countB.textContent = `(${bCount} بازیکن اصلی)`;
+}
+
+/* real-time subscription: وقتی جدول تغییر کرد همه رندر بشن */
+function subscribeRealtime(){
+  supabase.channel('table-db-changes')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'players' }, payload=>{
+      // ساده: هر تغییری شد، دوباره رندر کن
+      renderAll();
+    })
+    .subscribe();
+}
+
+/* تابع قاطی دوباره (admin) — با رمز */
+adminShuffleBtn.addEventListener("click", async ()=>{
+  const pass = prompt("رمز ادمین را وارد کنید:");
+  if(pass !== ADMIN_PASS){ alert("رمز اشتباه است."); return; }
+
+  const { data } = await supabase.from("players").select("*");
+  if(!data) return alert("خطا در دریافت لیست.");
+
+  // shuffle list and recompute assignments
+  const arr = data.slice();
+  // shuffle array
+  for(let i=arr.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1)); [arr[i],arr[j]] = [arr[j],arr[i]];
   }
 
-  function removeName(i) {
-    names.splice(i, 1);
-    render();
+  // clear team distributions:
+  // We'll apply computeAssignment iteratively to empty currentPlayers list, inserting one by one
+  const assigned = [];
+  for(const p of arr){
+    const assignment = computeAssignment(assigned, { name:p.name, role:p.role });
+    assigned.push({ ...p, team: assignment.team, status: assignment.status });
   }
 
-  render();
+  // batch update: update team & status for each player row
+  for(const rec of assigned){
+    await supabase.from("players").update({ team: rec.team, status: rec.status }).eq("id", rec.id);
+  }
+  alert("تیم‌ها مجدداً قاطی شدند.");
+});
+
+/* تابع ریست (admin) */
+adminResetBtn.addEventListener("click", async ()=>{
+  const pass = prompt("رمز ادمین را وارد کنید:");
+  if(pass !== ADMIN_PASS){ alert("رمز اشتباه است."); return; }
+  if(!confirm("آیا مطمئن هستید همه ثبت‌ها حذف شوند؟")) return;
+  const { error } = await supabase.from("players").delete().neq("id", ""); // حذف همه
+  if(error){ alert("خطا در حذف: " + error.message); return; }
+  // reset localStorage client id? بهتر نکنیم تا افراد نتونن دوباره ثبت کنند؛ اما اگر میخوای پاک کن
+  // localStorage.removeItem("rt_client_id");
+  alert("تمامی ثبت‌ها پاک شد.");
+});
+
+/* helper escape html */
+function escapeHtml(s){ return s? s.replace(/[&<>"']/g, c=> ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])) : ""; }
+
+/* init */
+(async function init(){
+  // render
+  await renderAll();
+  subscribeRealtime();
+})();
 </script>
-
 </body>
 </html>
