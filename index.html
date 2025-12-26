@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="fa">
+<head>
+  <meta charset="UTF-8">
+  <title>Players List</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      background: #0f172a;
+      color: #fff;
+      display: flex;
+      justify-content: center;
+      padding-top: 40px;
+    }
+    .box {
+      width: 100%;
+      max-width: 400px;
+      background: #020617;
+      padding: 20px;
+      border-radius: 12px;
+    }
+    input, button {
+      width: 100%;
+      padding: 10px;
+      margin-top: 10px;
+      border-radius: 8px;
+      border: none;
+      font-size: 16px;
+    }
+    button {
+      background: #2563eb;
+      color: #fff;
+      cursor: pointer;
+    }
+    ul {
+      list-style: none;
+      padding: 0;
+      margin-top: 15px;
+    }
+    li {
+      background: #1e293b;
+      padding: 8px;
+      border-radius: 6px;
+      margin-top: 6px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .del {
+      background: #dc2626;
+      border: none;
+      color: #fff;
+      border-radius: 6px;
+      padding: 2px 8px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+<div class="box">
+  <h2>لیست بازیکن‌ها</h2>
+  <input id="nameInput" placeholder="اسم رو وارد کن">
+  <button onclick="addName()">اضافه کن</button>
+  <ul id="list"></ul>
+</div>
+
+<script>
+  const list = document.getElementById("list");
+  let names = JSON.parse(localStorage.getItem("names")) || [];
+
+  function render() {
+    list.innerHTML = "";
+    names.forEach((name, i) => {
+      list.innerHTML += `
+        <li>
+          ${name}
+          <button class="del" onclick="removeName(${i})">×</button>
+        </li>`;
+    });
+    localStorage.setItem("names", JSON.stringify(names));
+  }
+
+  function addName() {
+    const input = document.getElementById("nameInput");
+    if (input.value.trim() === "") return;
+    names.push(input.value.trim());
+    input.value = "";
+    render();
+  }
+
+  function removeName(i) {
+    names.splice(i, 1);
+    render();
+  }
+
+  render();
+</script>
+
+</body>
+</html>
